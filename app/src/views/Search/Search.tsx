@@ -103,6 +103,7 @@ export const Search: React.FC<SearchProps> = ({ initialQuery = "", onOpenFolio }
   const [query, setQuery] = useState<string>(initialQuery);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [hits, setHits] = useState<SearchResult[]>([]);
+  const [searchFailed, setSearchFailed] = useState(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [settledQuery, setSettledQuery] = useState<string>("");
   const [resultSet, setResultSet] = useState<number>(0);
@@ -159,6 +160,7 @@ export const Search: React.FC<SearchProps> = ({ initialQuery = "", onOpenFolio }
   useEffect(() => {
     let active = true;
 
+    setSearchFailed(false);
     if (!query.trim()) {
       setHits([]);
       setSettledQuery("");
@@ -185,7 +187,11 @@ export const Search: React.FC<SearchProps> = ({ initialQuery = "", onOpenFolio }
         setLoading(false);
       })
       .catch(() => {
-        if (active) setLoading(false);
+        if (!active) return;
+        setHits([]);
+        setSettledQuery("");
+        setSearchFailed(true);
+        setLoading(false);
       });
 
     return () => {
@@ -313,7 +319,7 @@ export const Search: React.FC<SearchProps> = ({ initialQuery = "", onOpenFolio }
 
       <div className="search-results" aria-busy={loading} ref={listRef}>
         <p className="search-status" role="status" aria-live="polite">
-          {loading
+          {searchFailed ? "Search failed. Please try again." : loading
             ? "Searching"
             : hasQuery && hits.length > 0
               ? `${plural(hits.length, "hit", "hits")} in ${plural(groups.length, "session", "sessions")}${
